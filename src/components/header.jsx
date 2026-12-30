@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { UserButton, SignIn, useUser } from "@clerk/react";
 import { Button } from "./ui/button";
 import { BriefcaseBusiness, Heart, LayoutDashboard, PenBox } from "lucide-react";
@@ -7,24 +7,24 @@ import { BriefcaseBusiness, Heart, LayoutDashboard, PenBox } from "lucide-react"
 const Header = () => {
   const [showSignIn, setShowSignIn] = useState(false);
   const [search, setSearch] = useSearchParams();
+  const location = useLocation();
 
-  const { isSignedIn, user, isLoaded } = useUser();
+  const { isSignedIn, user } = useUser();
 
   useEffect(() => {
-    if (search.get("sign-in")) {
-      setShowSignIn(true);
-    }
+    if (search.get("sign-in")) setShowSignIn(true);
   }, [search]);
 
-  const handleOverlayClick = (e) => {
-    if (e.target === e.currentTarget) {
-      setShowSignIn(false);
-      setSearch({});
-    }
+  const closeSignIn = () => {
+    setShowSignIn(false);
+    setSearch({});
   };
 
-  //  important: jab tak user load nahi hota, kuch render mat kar
-  if (!isLoaded) return null;
+  const openSignIn = () => {
+    const returnTo = `${location.pathname}${location.search}${location.hash}`;
+    setSearch({ "sign-in": "true", redirect_url: returnTo });
+    setShowSignIn(true);
+  };
 
   return (
     <>
@@ -35,10 +35,8 @@ const Header = () => {
 
         <div className="flex gap-8 items-center">
           {/* User NOT logged in */}
-          {!isSignedIn && (
-            <Button variant="outline" onClick={() => setShowSignIn(true)}>
-              Login
-            </Button>
+          {isSignedIn !== true && (
+            <Button variant="outline" onClick={openSignIn}>Login</Button>
           )}
 
           {/* User logged in */}
@@ -88,18 +86,21 @@ const Header = () => {
         </div>
       </nav>
 
-      {/* SignIn Modal */}
       {showSignIn && (
         <div
-          className="fixed inset-0 flex items-center justify-center bg-opacity-50 z-50"
-          onClick={handleOverlayClick}
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 p-4"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeSignIn();
+          }}
         >
           <SignIn
-            signUpForceRedirectUrl="/onboarding"
-            fallbackRedirectUrl="/onboarding"
+            routing="hash"
+            forceRedirectUrl={search.get("redirect_url") || "/onboarding"}
+            fallbackRedirectUrl={search.get("redirect_url") || "/onboarding"}
           />
         </div>
       )}
+
     </>
   );
 };

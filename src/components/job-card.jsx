@@ -24,6 +24,7 @@ const JobCard = ({
   isMyJob = false,
 }) => {
   const [saved, setSaved] = useState(savedInit);
+  const [saveError, setSaveError] = useState("");
   const { user } = useUser();
 
   
@@ -40,15 +41,24 @@ const JobCard = ({
 
   // Handle Save/Unsave Action
   const handleSaveJob = async () => {
-    await fnSavedJob(
+    if (!user?.id || loadingSavedJob) return;
+    setSaveError("");
+
+    const result = await fnSavedJob(
       { alreadySaved: saved },
       {
         user_id: user.id,
         job_id: job.id,
       }
     );
-    // Refresh the list after action
-    onJobAction();
+    if (result?.success) {
+      setSaved(result.saved);
+      onJobAction();
+    } else {
+      setSaveError(
+        result?.error?.message || "Could not update saved job. Please try again."
+      );
+    }
   };
 
   // Handle Delete Action
@@ -60,7 +70,8 @@ const JobCard = ({
   
   useEffect(() => {
     if (savedJob !== undefined) {
-      setSaved(savedJob?.length > 0);
+      setSaved(savedJob?.saved ?? savedJob?.length > 0);
+      setSaveError("");
     }
   }, [savedJob]);
 
@@ -116,18 +127,23 @@ const JobCard = ({
         </Link>
 
         {!isMyJob && (
-          <Button
-            variant="outline"
-            className="w-12 border-slate-700 hover:bg-slate-900"
-            onClick={handleSaveJob}
-            disabled={loadingSavedJob}
-          >
-            {saved ? (
-              <Heart size={20} fill="red" className="text-red-500" />
-            ) : (
-              <Heart size={20} className="text-slate-400" />
-            )}
-          </Button>
+          <div className="flex flex-col items-end gap-1">
+            <Button
+              type="button"
+              variant="outline"
+              className="w-12 border-slate-700 hover:bg-slate-900"
+              onClick={handleSaveJob}
+              disabled={loadingSavedJob === true}
+              aria-label={saved ? "Remove saved job" : "Save job"}
+            >
+              {saved ? (
+                <Heart size={20} fill="red" className="text-red-500" />
+              ) : (
+                <Heart size={20} className="text-slate-400" />
+              )}
+            </Button>
+            {saveError && <span role="alert" className="text-xs text-red-400">{saveError}</span>}
+          </div>
         )}
       </CardFooter>
     </Card>

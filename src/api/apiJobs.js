@@ -34,12 +34,12 @@ export async function getSavedJobs(token) {
 }
 
 // 3. Save / Unsave Job Logic
-export async function saveJob(token, { alreadySaved }, saveData) {
+export async function saveJob(token, _, { alreadySaved }, saveData) {
   const supabase = await supabaseClient(token);
 
   if (alreadySaved) {
     // Agar pehle se saved hai toh seedha DELETE chalao
-    const { data, error: deleteError } = await supabase
+    const { error: deleteError } = await supabase
       .from("saved_jobs")
       .delete()
       .eq("job_id", saveData.job_id)
@@ -47,21 +47,20 @@ export async function saveJob(token, { alreadySaved }, saveData) {
 
     if (deleteError) {
       console.error("Error removing saved job:", deleteError);
-      return null;
+      throw deleteError;
     }
-    return data;
+    return { success: true, saved: false };
   } else {
     // Agar saved nahi hai toh INSERT chalao
-    const { data, error: insertError } = await supabase
+    const { error: insertError } = await supabase
       .from("saved_jobs")
-      .insert([saveData])
-      .select();
+      .insert([saveData]);
 
     if (insertError) {
       console.error("Error saving job:", insertError);
-      return null;
+      throw insertError;
     }
-    return data;
+    return { success: true, saved: true };
   }
 }
 
